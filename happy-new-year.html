@@ -1,0 +1,142 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Happy New Year 2027</title>
+<meta name="claude:search" content="An animated New Year greeting. Happy New Year is typed in 60 languages, the words zoom out, burst into text fireworks over a city skyline and form the number 2027, with a code editor typing along. Tap for more fireworks. A POV style wish video as a web page.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800&family=JetBrains+Mono&family=Noto+Serif:wght@700&family=Noto+Serif+Devanagari:wght@700&family=Noto+Serif+JP:wght@700&display=swap">
+<style>
+/* layout: one full-screen canvas, two round controls bottom-right */
+:root{--sky:#03040f;--ink:#fff;--line:#ffffff33;color-scheme:dark}
+html,body{height:100%;overflow:hidden}
+body{background:var(--sky);color:var(--ink);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));font-family:Inter,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:manipulation}
+nav{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px}
+button{font:700 13px Inter,system-ui,sans-serif;color:var(--ink);background:#0a0c1ccc;border:1px solid var(--line);border-radius:20px;padding:9px 14px;cursor:pointer}
+button:focus-visible{outline:2px solid #ffc869;outline-offset:2px}
+</style>
+<canvas id="c" role="img" aria-label="POV: I wished you Happy New Year 2,027 times. Greetings in 60 languages burst into fireworks and form 2027."></canvas>
+<nav><button id="snd" aria-pressed="false">Sound off</button><button id="again">Replay</button></nav>
+<script>
+const WISHES=["Happy New Year","Feliz Año Nuevo","Bonne année","नया साल मुबारक","明けましておめでとう","Frohes neues Jahr","سنة جديدة سعيدة","新年快乐","Feliz Ano Novo","Buon anno","С Новым годом","새해 복 많이 받으세요","Gelukkig Nieuwjaar","Mutlu yıllar","Gott nytt år","Godt nytår","Godt nyttår","Hyvää uutta vuotta","Gleðilegt nýtt ár","Szczęśliwego Nowego Roku","Šťastný nový rok","Boldog új évet","La mulți ani","Честита Нова година","Срећна Нова година","Sretna Nova godina","Srečno novo leto","З Новим роком","Καλή χρονιά","שנה טובה","سال نو مبارک","نیا سال مبارک","नव वर्षाच्या शुभेच्छा","শুভ নববর্ষ","புத்தாண்டு வாழ்த்துக்கள்","నూతన సంవత్సర శుభాకాంక్షలు","ಹೊಸ ವರ್ಷದ ಶುಭಾಶಯಗಳು","പുതുവത്സരാശംസകൾ","નવા વર્ષની શુભકામનાઓ","ਨਵਾਂ ਸਾਲ ਮੁਬਾਰਕ","สวัสดีปีใหม่","Chúc mừng năm mới","Selamat Tahun Baru","Manigong Bagong Taon","Heri ya Mwaka Mpya","Hauʻoli Makahiki Hou","Bliain úr faoi mhaise","Bliadhna mhath ùr","Blwyddyn Newydd Dda","Urte berri on","Feliç Any Nou","Gëzuar Vitin e Ri","Laimīgu Jauno gadu","Laimingų Naujųjų metų","Head uut aastat","Շնորհավոր Նոր տարի","გილოცავთ ახალ წელს","Is-sena t-tajba","Felicem annum novum","සුබ අලුත් අවුරුද්දක්"];
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const COL={white:'#f4f2f8',gold:'#ffc869',red:'#ff5d68',cream:'#ffeccb'};
+let W=720,H=1280,S=1,oy=0,cx=360,dpr=1,city,stars=[],S_={},wall=[],ball=[],digits,dpts=[];
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t),seg=(t,a,b)=>clamp((t-a)/(b-a));
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
+const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const SERIF='700 44px "Noto Serif","Noto Serif Devanagari","Noto Serif JP",serif';
+function sprite(i,col,glow){const k=i+col;if(S_[k])return S_[k];const m=g;m.font=SERIF;const w=Math.ceil(m.measureText(WISHES[i]).width)+40,c=canvas(w,88),x=c.getContext('2d');x.font=SERIF;x.textBaseline='middle';x.fillStyle=COL[col];x.shadowColor=glow;x.shadowBlur=14;x.fillText(WISHES[i],20,46);return S_[k]=c}
+function put(img,x,y,s,a,rot){if(a<=0)return;g.save();g.globalAlpha=a;g.translate(x,y);if(rot)g.rotate(rot);g.drawImage(img,-img.width*s/2,-img.height*s/2,img.width*s,img.height*s);g.restore()}
+
+/* ---------- scene setup ---------- */
+const LINE=72,TOP=330;
+function buildWall(){const r=rng(7);wall=[];g.font=SERIF;const wid=i=>g.measureText(WISHES[i]).width;
+  for(let row=-9;row<=12;row++){const y=TOP+row*LINE,typed=row>=0&&row<6;
+    for(const dir of[-1,1]){let x=typed?wid(row)/2+34:(dir<0?0:34),n=(row+9)*7+(dir<0?3:31);
+      while(x<1500){const i=(n+=11)%60,w=wid(i);wall.push({i,x:dir*(x+w/2),y:y+(r()-.5)*8,r:r()});x+=w+34}}}
+  ball=[];const R=145,step=10;let n=0;
+  for(let dy=-R+6;dy<R;dy+=step){const half=Math.sqrt(R*R-dy*dy);let x=-half;while(x<half-8){const i=n++*7%60,w=wid(i)*.18;ball.push({i,x:x+Math.min(w,half-x)/2,y:dy,s:Math.min(.18,.18*(half-x)/w)});x+=w+3}}}
+function buildDigits(){const c=canvas(720,300),x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.font='800 270px Inter,system-ui,sans-serif';x.fillText('2027',360,155,670);
+  const px=x.getImageData(0,0,720,300).data,r=rng(3);dpts=[];
+  for(let j=0;j<300;j+=7)for(let i=0;i<720;i+=7)if(px[(j*720+i)*4+3]>128)dpts.push({x:i-360,y:j-155,a:r()*7,d:r()});
+  x.globalCompositeOperation='source-in';x.fillStyle='#b9772f';x.fillRect(0,0,720,300);x.globalCompositeOperation='source-atop';x.fillStyle='#ffe9bd';x.font='700 10px "Noto Serif",serif';x.textAlign='left';
+  let n=0;for(let y=4;y<300;y+=9){let s='';while(s.length<190)s+=WISHES[n++*13%60]+' ';x.fillText(s,-(n%9)*6,y)}
+  digits=canvas(800,380);const d=digits.getContext('2d');d.shadowColor='#ffb24a';d.shadowBlur=30;d.drawImage(c,40,40);d.shadowBlur=0;d.drawImage(c,40,40)}
+function buildCity(){const r=rng(11),c=canvas(Math.ceil(W),330),x=c.getContext('2d'),base=330;
+  for(const layer of[0,1]){let px=-10;while(px<W){const w=12+r()*26,mid=Math.exp(-(((px-cx+20)/170)**2));let h=(layer?30:55)+r()*(layer?55:70)+mid*(layer?95:140)*r();
+      x.fillStyle=layer?'#171221':'#241c30';x.fillRect(px,base-h,w,h);if(h>130){x.fillRect(px+w/2-4,base-h-18,8,18);x.fillRect(px+w/2-1,base-h-40,2,24)}
+      for(let wy=base-h+4;wy<base-3;wy+=5)for(let wx=px+2;wx<px+w-2;wx+=4)if(r()<.45){x.fillStyle=r()<.8?'#ffd9a0':'#cfe0ff';x.globalAlpha=.25+r()*.7;x.fillRect(wx,wy,1.8,2.2);x.globalAlpha=1}
+      px+=w-2+r()*5}}
+  city=c}
+function resize(){dpr=Math.min(devicePixelRatio||1,2);const vw=innerWidth,vh=innerHeight;S=Math.min(vw/720,vh/1280);W=vw/S;H=vh/S;cx=W/2;oy=(H-1280)/2;cv.width=vw*dpr;cv.height=vh*dpr;
+  const r=rng(5);stars=Array.from({length:260},()=>[r()*W,r()*H*.66,r()*1.6+.4,r()*7]);buildCity()}
+
+/* ---------- fireworks ---------- */
+const BURSTS=[[7,0,400,'gold',330,1],[8.3,-190,370,'red',210],[8.7,230,330,'white',170],[9.6,160,370,'white',250],[10,-10,450,'gold',220],[10.4,-220,330,'white',210],[10.8,180,440,'red',200],[11.2,0,320,'cream',270],[11.5,-200,460,'gold',210],[11.7,210,300,'red',230],[12,0,390,'heart',170],[12.3,-230,390,'gold',200],[12.5,220,420,'white',210],[13,0,400,'gold',340],[14.3,-120,640,'gold',70],[14.6,110,620,'white',80],[15.4,-60,660,'white',70]];
+let extra=[];
+function burst(t,[t0,dx,y,kind,R,first],seed){const age=t-t0,X=cx+dx,Y=oy+y;
+  if(age<0){if(age>-.8&&!first){const p=1+age/.8,q=ease(p);streak(X-dx*.15*(1-q),lerp(oy+840,Y,q),X-dx*.15*(1-q),lerp(oy+840,Y,q)+60*(1-p)+10,COL.gold,.9,3)}return}
+  const life=3;if(age>life)return;const col=kind==='heart'?'red':kind,fade=1-seg(age,1.1,life),grow=1-Math.exp(-3.2*age),r=rng(seed*97+13),small=R<100;
+  if(age<.45){const f=1-age/.45,gr=g.createRadialGradient(X,Y,0,X,Y,R*.7);gr.addColorStop(0,`rgba(255,244,220,${f})`);gr.addColorStop(1,'rgba(255,200,120,0)');g.fillStyle=gr;g.fillRect(X-R,Y-R,R*2,R*2)}
+  const n=small?50:150;
+  for(let k=0;k<n;k++){const a=r()*Math.PI*2;let sp=.25+.75*Math.sqrt(r()),vx=Math.cos(a)*sp,vy=Math.sin(a)*sp;
+    if(kind==='heart'){const u=k/n*Math.PI*2,m=k%3?1:.6;vx=16*Math.sin(u)**3/16*m;vy=-(13*Math.cos(u)-5*Math.cos(2*u)-2*Math.cos(3*u)-Math.cos(4*u))/16*m}
+    const at=gg=>{const gv=1-Math.exp(-3.2*gg);return[X+vx*R*gv,Y+vy*R*gv+14*gg*gg]};
+    const p=at(age),q=at(Math.max(0,age-.22));streak(q[0],q[1],p[0],p[1],COL[col],fade*(.4+r()*.5),1.6);
+    if(!small&&k%2==0){let rot=Math.atan2(vy,vx);if(Math.cos(rot)<0)rot+=Math.PI;put(sprite(k%60,col,COL[col]),X+(p[0]-X)*.82,Y+(p[1]-Y)*.82,.17+.05*grow,fade*.9,rot)}}}
+function streak(x1,y1,x2,y2,c,a,w){g.globalAlpha=clamp(a);g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.globalAlpha=1}
+
+/* ---------- typed wishes, zoom out, gather ---------- */
+const STARTS=[1.05,1.9,2.4,2.8,3.15,3.65];
+function wishes(t){if(t<1||t>=7)return;const gather=ease(seg(t,5.7,6.45));
+  let line=0;for(let k=0;k<6;k++)if(t>=STARTS[k])line=k;
+  const sm=k=>k?lerp(k-1,k,ease(seg(t,STARTS[k]-.1,STARTS[k]+.25))):0;
+  const focus=TOP+Math.max(0,sm(line)-2)*LINE,zoom=Math.pow(.2,ease(seg(t,4.2,5.7)));
+  const camY=lerp(focus,TOP+2*LINE,ease(seg(t,4.2,5.2))),anchor=oy+lerp(TOP,430,ease(seg(t,4.2,5.7)));
+  const sx=x=>cx+x*zoom,sy=y=>anchor+(y-camY)*zoom,out=seg(t,4.1,4.9);
+  g.save();g.beginPath();g.rect(0,oy+205*(1-gather),W,oy+900);g.clip();
+  for(let k=0;k<6;k++){if(t<STARTS[k])continue;const img=sprite(k,'white','#ffffff99'),end=(STARTS[k+1]||4.1)-.15,p=seg(t,STARTS[k],end),full=img.width-40,x=sx(-full/2)-20*zoom,y=sy(TOP+k*LINE),a=1-gather;
+    g.globalAlpha=a;const sw=20+full*(Math.ceil(p*WISHES[k].length)/WISHES[k].length);g.drawImage(img,0,0,p<1?sw:img.width,88,x,y-44*zoom,(p<1?sw:img.width)*zoom,88*zoom);g.globalAlpha=1;
+    if(k===line&&t<4.2){g.fillStyle=COL.gold;g.shadowColor=COL.gold;g.shadowBlur=12;g.fillRect(sx(-full/2+(p<1?sw-20:full))+4,y-26,4,52);g.shadowBlur=0}}
+  if(t>4.2)for(const w of wall){const a=clamp(out*1.6-w.r*.6)*(1-gather),x=sx(w.x),y=sy(w.y);if(a<=0||x<-300||x>W+300||y<0||y>oy+860)continue;put(sprite(w.i,'white','#ffffff99'),x,y,zoom,a)}
+  g.restore();
+  if(gather>0){const pulse=1-.14*ease(seg(t,6.5,7)),r=rng(21);
+    for(const b of ball){const fx=cx+(r()-.5)*W,fy=oy+200+r()*520;put(sprite(b.i,'gold','#ffb24a'),lerp(fx,cx+b.x*pulse,gather),lerp(fy,oy+400+b.y*pulse,gather),b.s*pulse,gather)}}}
+
+/* ---------- finale ---------- */
+function finale(t){if(t<12.7)return;const p=seg(t,12.7,13.8),solid=ease(seg(t,13.4,14)),Y=oy+390,breathe=1+.006*Math.sin(t*2);
+  if(solid<1){g.fillStyle=COL.cream;for(const d of dpts){const q=ease(clamp(p*1.4-d.d*.4));g.globalAlpha=q*(1-solid);const R=(1-q)*(150+d.d*200);g.fillRect(cx+d.x*q+Math.cos(d.a)*R,Y+d.y*q+Math.sin(d.a)*R,5,3)}g.globalAlpha=1}
+  g.save();g.globalAlpha=solid;g.translate(cx,Y);g.scale(breathe,breathe);g.drawImage(digits,-400,-195);g.restore()}
+
+/* ---------- code panel ---------- */
+const CODE=[[1.05,1.7,[['# one wish, 60 languages','#7f86a8']]],[1.95,2.6,[['for ','#ff8fc7'],['wish '],['in ','#ff8fc7'],['languages:']]],[2.7,3.4,[['    '],['write','#8cc8ff'],['(wish, to=you)']]],[4,4.7,[['camera.'],['zoom_out','#8cc8ff'],['()']]],[5.5,6.2,[['wait_until','#8cc8ff'],['('],['"00:00"','#b9e58a'],[')']]],[6.5,7,[['sky.'],['explode','#8cc8ff'],['(wishes)']]],[12,12.8,[['sky.'],['draw','#8cc8ff'],['('],['2027','#c9a6ff'],[')']]]];
+function stat(right,y,num,label){g.textAlign='right';g.fillStyle='#7f86a8';g.fillText(label,right,y);const w=g.measureText(label).width;g.fillStyle=COL.gold;g.fillText(num,right-w,y);g.textAlign='left';return right-w-g.measureText(num).width}
+function panel(t){const a=seg(t,.95,1.25);if(!a)return;const x=cx-320,y=oy+902;g.save();g.globalAlpha=a;g.fillStyle='rgba(9,11,28,.8)';g.strokeStyle='#8a93c955';g.lineWidth=1.5;g.beginPath();g.roundRect(x,y,640,224,12);g.fill();g.stroke();
+  g.fillStyle='#8a93c933';g.fillRect(x,y+33,640,1);g.textBaseline='middle';g.textAlign='left';g.font='14px "JetBrains Mono",ui-monospace,monospace';g.fillStyle='#c9cde6';g.fillText('new_year.py',x+16,y+17);
+  let langs=0;for(const s of STARTS)if(t>=s)langs++;if(t>4.2)langs=Math.round(lerp(6,60,seg(t,4.2,5.9)));
+  let times=t<4.2?langs:t<7?Math.round(lerp(6,227,seg(t,4.2,6))):Math.round(lerp(227,2027,seg(t,7.3,13.2)));
+  const r=stat(x+624,y+17,times.toLocaleString('en-US'),' / 2,027 times');stat(r-28,y+17,String(langs),' / 60 languages');
+  g.font='16px "JetBrains Mono",ui-monospace,monospace';let cur=0;CODE.forEach((c,i)=>{if(t>=c[0])cur=i});
+  CODE.forEach(([a0,a1,parts],i)=>{const ly=y+52+i*26;if(i===cur&&t>=1.05){g.fillStyle='#6f7cff1f';g.fillRect(x+1,ly-13,638,26)}g.fillStyle='#565c7d';g.fillText(i+1,x+22,ly);
+    let left=Math.floor(seg(t,a0,a1)*parts.reduce((n,p)=>n+p[0].length,0)),px=x+50;for(const[s,c]of parts){const part=s.slice(0,Math.max(0,left));left-=s.length;g.fillStyle=c||'#e8eaf6';g.fillText(part,px,ly);px+=g.measureText(part).width}
+    if(i===cur&&t>=1.05&&(t<a1||t%1<.55)){g.fillStyle='#fff';g.fillRect(px+1,ly-9,9,18)}});g.restore()}
+
+/* ---------- captions ---------- */
+function headline(t){g.textBaseline='middle';g.textAlign='left';g.shadowColor='#000';g.shadowBlur=12;
+  const a=1-seg(t,12.4,13);if(a){g.globalAlpha=a;const y=oy+lerp(548,120,ease(seg(t,.7,1.1)));g.font='800 41px Inter,system-ui,sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText('POV: I wished you',cx,y);
+    const A='Happy New Year',B=' 2,027 times',wa=g.measureText(A).width,wb=g.measureText(B).width;g.textAlign='left';g.fillStyle=COL.gold;g.fillText(A,cx-(wa+wb)/2,y+50);g.fillStyle='#fff';g.fillText(B,cx-(wa+wb)/2+wa,y+50)}
+  const b=seg(t,13,13.6);if(b){g.globalAlpha=b;g.textAlign='center';g.fillStyle='#fff';g.font='800 66px Inter,system-ui,sans-serif';g.fillText('Happy New Year',cx,oy+170)}
+  g.globalAlpha=1;g.shadowBlur=0}
+
+function render(t){g.setTransform(dpr*S,0,0,dpr*S,0,0);g.globalCompositeOperation='source-over';g.fillStyle='#03040f';g.fillRect(0,0,W,H);
+  const hz=oy+850,lit=ease(seg(t,7,8.5));
+  if(lit){const gr=g.createLinearGradient(0,oy,0,hz);gr.addColorStop(0,`rgba(40,14,30,${lit*.35})`);gr.addColorStop(1,`rgba(120,30,44,${lit*.6})`);g.fillStyle=gr;g.fillRect(0,0,W,hz)}
+  g.fillStyle='#cdd3ff';for(const[x,y,s,ph]of stars){g.globalAlpha=.18+.18*Math.sin(t*1.5+ph);g.fillRect(x,y,s,s)}g.globalAlpha=1;
+  g.globalCompositeOperation='lighter';BURSTS.forEach((b,i)=>burst(t,b,i));extra.forEach((b,i)=>burst(t,b,i+40));
+  if(t>7.2)for(let k=0;k<22;k++){const p=(t*.55+k*.317)%1,x=cx+((k*137)%W)-W/2,lean=(x-cx)*.25,y=hz-p*(170+(k%5)*30);streak(x+lean*p,y,x+lean*(p-.12),y+36,COL.gold,(1-p)*seg(t,7.2,8),2.5)}
+  g.globalCompositeOperation='source-over';wishes(t);finale(t);
+  const rise=ease(seg(t,4.6,6));if(rise)g.drawImage(city,0,hz-330+(1-rise)*520);
+  /* water: ripple a flipped copy of the sky */
+  if(t>5){const k=dpr*S,bottom=H,step=6;g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#070713';g.fillRect(0,hz*k,cv.width,cv.height);g.globalAlpha=.4*seg(t,5,6);
+    for(let d=0;d<bottom-hz;d+=step){const src=hz-d*1.7-step;if(src<0)break;const off=Math.sin(d*.11+t*3)*(2+d*.025);g.drawImage(cv,0,src*k,cv.width,step*k,off*k,(hz+d)*k,cv.width,step*k+1)}g.restore()}
+  panel(t);headline(t)}
+
+/* ---------- clock, sound, input ---------- */
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let t0=0,now=0,ac=null,last=0;
+const sndB=document.getElementById('snd');
+function boom(vol){if(!ac)return;const n=ac.sampleRate*1.1,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(n*.16))+(Math.random()<.002?Math.random()*.6*(1-i/n):0);
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();s.buffer=buf;f.type='lowpass';f.frequency.value=1100;v.gain.value=vol;s.connect(f).connect(v).connect(ac.destination);s.start()}
+function tick(){const t=(performance.now()-t0)/1000;now=still&&!extra.length&&t<1?16:t;
+  for(const b of[...BURSTS,...extra])if(last<b[0]&&now>=b[0])boom(b[4]<100?.15:.4);
+  if(!still&&now>16&&Math.floor(now/.9)>Math.floor(last/.9)){const r=Math.random;extra.push([now+.8,(r()-.5)*Math.min(W,1100)*.85,560+r()*130,['gold','white','red'][r()*3|0],60+r()*30])}
+  extra=extra.filter(b=>now-b[0]<3.2);last=now;render(now);requestAnimationFrame(tick)}
+function replay(){t0=performance.now();last=0;extra=[]}
+sndB.onclick=()=>{if(ac){ac.close();ac=null}else{ac=new(window.AudioContext||window.webkitAudioContext)();boom(.3)}sndB.textContent=ac?'Sound on':'Sound off';sndB.setAttribute('aria-pressed',!!ac)};
+document.getElementById('again').onclick=replay;
+cv.addEventListener('pointerdown',e=>{if(now<7)return;const x=e.clientX/S-cx,y=e.clientY/S-oy;extra.push([now+.01,x,y,['gold','white','red'][Math.random()*3|0],190,1]);boom(.4)});
+addEventListener('resize',resize);
+(async()=>{const all=WISHES.join(' ')+'2027';
+  await Promise.race([Promise.all([SERIF,'800 40px Inter','16px "JetBrains Mono"'].map(f=>document.fonts.load(f,all).catch(()=>{}))),new Promise(r=>setTimeout(r,2500))]);
+  resize();buildWall();buildDigits();replay();
+  window.__seek=s=>{render(s)};
+  requestAnimationFrame(tick)})();
+</script>
